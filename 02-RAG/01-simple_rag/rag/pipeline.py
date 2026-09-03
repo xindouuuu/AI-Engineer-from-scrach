@@ -27,6 +27,8 @@ class RAGPipeline:
     def __init__(
         self,
         api_key: str | None = None,
+        base_url: str = "https://api.deepseek.com",
+        model: str = "deepseek-chat",
         index_path: str = "./index",
         chunk_size: int = 500,
         chunk_overlap: int = 100,
@@ -45,7 +47,7 @@ class RAGPipeline:
             top_k=top_k,
             use_mmr=use_mmr,
         )
-        self.generator = Generator(api_key=api_key)
+        self.generator = Generator(api_key=api_key, base_url=base_url, model=model)
 
     # ──────────────────────── 离线：构建索引 ────────────────────────
 

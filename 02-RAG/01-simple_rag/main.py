@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 from rag import RAGPipeline
 
 # 加载 .env（向上查找 DEEPSEEK_API_KEY）
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", "..", "..", ".env"))
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
 
 
 DEMO_QUESTIONS = [
@@ -30,10 +30,16 @@ def main():
     parser.add_argument("--stream",   action="store_true", help="流式输出答案")
     parser.add_argument("--top-k",    type=int, default=3, help="检索 Top-K 块数")
     parser.add_argument("--demo",     action="store_true", help="运行预设演示问题")
+    parser.add_argument("--api-key",  default=os.environ.get("LLM_API_KEY") or os.environ.get("DEEPSEEK_API_KEY"), help="LLM API Key（默认读取 LLM_API_KEY 或 DEEPSEEK_API_KEY 环境变量）")
+    parser.add_argument("--base-url", default=os.environ.get("LLM_BASE_URL", "https://api.deepseek.com"), help="LLM API base_url，例如 Gemini 用 https://generativelanguage.googleapis.com/v1beta/openai/")
+    parser.add_argument("--model",    default=os.environ.get("LLM_MODEL", "deepseek-chat"), help="LLM 模型名，例如 Gemini 用 gemini-2.5-flash")
     args = parser.parse_args()
 
     # ── 初始化 Pipeline ──
     rag = RAGPipeline(
+        api_key=args.api_key,
+        base_url=args.base_url,
+        model=args.model,
         index_path=args.index_dir,
         top_k=args.top_k,
         use_mmr=True,
