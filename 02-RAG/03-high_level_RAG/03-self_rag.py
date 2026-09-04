@@ -53,8 +53,8 @@
 #
 #  对比 Agentic RAG：Self-RAG 重点是「检索质量 + 答案质量」的自省，而非多工具编排。
 #
-#  依赖：langchain-deepseek sentence-transformers faiss-cpu python-dotenv
-#  环境变量：DEEPSEEK_API_KEY
+#  依赖：langchain-openai sentence-transformers faiss-cpu python-dotenv
+#  环境变量：LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 #
 # =============================================================================
 
@@ -63,12 +63,12 @@ import sys
 
 import faiss
 from dotenv import load_dotenv
-from langchain_deepseek import ChatDeepSeek
+from langchain_openai import ChatOpenAI
 from sentence_transformers import SentenceTransformer
 
 sys.stdout.reconfigure(encoding="utf-8")
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), ".env"))
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../../.env"))
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env"))
 
 # ── 语料库 + 向量索引 ─────────────────────────────────────────────────────────
 
@@ -100,7 +100,7 @@ def _parse_yes(text: str) -> bool:
     return t.startswith("是") or t == "yes" or "yes" in t.split()
 
 
-def reflect_retrieve(llm: ChatDeepSeek, question: str) -> bool:
+def reflect_retrieve(llm: ChatOpenAI, question: str) -> bool:
     """[Retrieve?] 是否需要检索文档。"""
     r = llm.invoke(
         f"判断以下问题是否需要查阅公司员工手册才能准确回答。\n"
@@ -110,7 +110,7 @@ def reflect_retrieve(llm: ChatDeepSeek, question: str) -> bool:
     return _parse_yes(r.content)
 
 
-def reflect_relevant(llm: ChatDeepSeek, question: str, doc: str) -> bool:
+def reflect_relevant(llm: ChatOpenAI, question: str, doc: str) -> bool:
     """[IsRel?] 检索文档是否与问题相关。"""
     r = llm.invoke(
         f"判断以下文档是否有助于回答问题。\n"
@@ -121,7 +121,7 @@ def reflect_relevant(llm: ChatDeepSeek, question: str, doc: str) -> bool:
     return _parse_yes(r.content)
 
 
-def reflect_supported(llm: ChatDeepSeek, doc: str, answer: str) -> bool:
+def reflect_supported(llm: ChatOpenAI, doc: str, answer: str) -> bool:
     """[IsSup?] 答案是否有文档依据。"""
     r = llm.invoke(
         f"判断以下答案是否完全基于文档内容，没有编造。\n"
@@ -132,7 +132,7 @@ def reflect_supported(llm: ChatDeepSeek, doc: str, answer: str) -> bool:
     return _parse_yes(r.content)
 
 
-def reflect_useful(llm: ChatDeepSeek, question: str, answer: str) -> bool:
+def reflect_useful(llm: ChatOpenAI, question: str, answer: str) -> bool:
     """[IsUse?] 答案是否完整有用。"""
     r = llm.invoke(
         f"判断以下答案是否完整、清晰地回答了问题。\n"
@@ -143,7 +143,7 @@ def reflect_useful(llm: ChatDeepSeek, question: str, answer: str) -> bool:
     return _parse_yes(r.content)
 
 
-def generate_answer(llm: ChatDeepSeek, question: str, doc: str = "") -> str:
+def generate_answer(llm: ChatOpenAI, question: str, doc: str = "") -> str:
     if doc:
         prompt = (
             f"根据以下参考资料回答问题，不要编造资料中没有的内容。\n"
@@ -156,7 +156,7 @@ def generate_answer(llm: ChatDeepSeek, question: str, doc: str = "") -> str:
 
 # ── Self-RAG 主流程 ───────────────────────────────────────────────────────────
 
-def self_rag(question: str, llm: ChatDeepSeek) -> str:
+def self_rag(question: str, llm: ChatOpenAI) -> str:
     print(f"问题：{question}")
 
     # ① Retrieve?
@@ -206,10 +206,11 @@ def self_rag(question: str, llm: ChatDeepSeek) -> str:
 
 # ── 演示 ──────────────────────────────────────────────────────────────────────
 
-llm = ChatDeepSeek(
-    model="deepseek-chat",
+llm = ChatOpenAI(
+    model=os.getenv("LLM_MODEL"),
     temperature=0,
-    api_key=os.getenv("DEEPSEEK_API_KEY"),
+    api_key=os.getenv("LLM_API_KEY"),
+    base_url=os.getenv("LLM_BASE_URL"),
 )
 
 print("【Self-RAG】示例 1：事实性问题（需检索）")

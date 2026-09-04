@@ -28,8 +28,8 @@
 #              ▼                                     │
 #           LLM 生成答案 ◄────────────────────────────┘
 #
-#  依赖：langchain-deepseek sentence-transformers faiss-cpu python-dotenv
-#  环境变量：DEEPSEEK_API_KEY
+#  依赖：langchain-openai sentence-transformers faiss-cpu python-dotenv
+#  环境变量：LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 #
 # =============================================================================
 
@@ -38,12 +38,12 @@ import sys
 
 import faiss
 from dotenv import load_dotenv
-from langchain_deepseek import ChatDeepSeek
+from langchain_openai import ChatOpenAI
 from sentence_transformers import SentenceTransformer
 
 sys.stdout.reconfigure(encoding="utf-8")
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), ".env"))
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../../.env"))
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env"))
 
 RELEVANCE_THRESHOLD = 0.45  # 向量相似度下限，低于则倾向触发纠正
 
@@ -90,7 +90,7 @@ def _parse_label(text: str) -> str:
 
 
 def evaluate_retrieval(
-    llm: ChatDeepSeek, question: str, results: list[tuple[float, str]]
+    llm: ChatOpenAI, question: str, results: list[tuple[float, str]]
 ) -> str:
     """
     综合向量分数 + LLM 判断，返回 correct / incorrect / ambiguous。
@@ -110,7 +110,7 @@ def evaluate_retrieval(
 
 # ── 纠正动作：改写查询 + 网页搜索 ────────────────────────────────────────────
 
-def rewrite_query(llm: ChatDeepSeek, question: str) -> str:
+def rewrite_query(llm: ChatOpenAI, question: str) -> str:
     r = llm.invoke(
         f"将以下用户问题改写为适合搜索引擎的简洁关键词（不超过15字）。\n"
         f"问题：{question}\n"
@@ -130,7 +130,7 @@ def web_search(query: str) -> str:
     )
 
 
-def refine_knowledge(llm: ChatDeepSeek, question: str, raw_context: str) -> str:
+def refine_knowledge(llm: ChatOpenAI, question: str, raw_context: str) -> str:
     """知识精炼：从原始上下文中提取与问题相关的片段，去除噪声。"""
     r = llm.invoke(
         f"从以下资料中提取与问题直接相关的句子，去掉无关内容。若无相关内容，回答「无」。\n"
@@ -142,7 +142,7 @@ def refine_knowledge(llm: ChatDeepSeek, question: str, raw_context: str) -> str:
     return refined if refined and refined != "无" else raw_context
 
 
-def generate_answer(llm: ChatDeepSeek, question: str, context: str) -> str:
+def generate_answer(llm: ChatOpenAI, question: str, context: str) -> str:
     return llm.invoke(
         f"根据以下参考资料回答问题。资料不足时请明确说明，不要编造。\n"
         f"参考资料：\n{context}\n\n问题：{question}"
@@ -151,7 +151,7 @@ def generate_answer(llm: ChatDeepSeek, question: str, context: str) -> str:
 
 # ── Corrective RAG 主流程 ─────────────────────────────────────────────────────
 
-def corrective_rag(question: str, llm: ChatDeepSeek) -> str:
+def corrective_rag(question: str, llm: ChatOpenAI) -> str:
     print(f"问题：{question}")
 
     # ① 向量检索
@@ -197,10 +197,11 @@ def corrective_rag(question: str, llm: ChatDeepSeek) -> str:
 
 # ── 演示 ──────────────────────────────────────────────────────────────────────
 
-llm = ChatDeepSeek(
-    model="deepseek-chat",
+llm = ChatOpenAI(
+    model=os.getenv("LLM_MODEL"),
     temperature=0,
-    api_key=os.getenv("DEEPSEEK_API_KEY"),
+    api_key=os.getenv("LLM_API_KEY"),
+    base_url=os.getenv("LLM_BASE_URL"),
 )
 
 print("【Corrective RAG】示例 1：内部手册可回答（correct 路径）")

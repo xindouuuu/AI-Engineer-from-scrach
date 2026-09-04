@@ -23,8 +23,8 @@
 #              ▼
 #           最终答案
 #
-#  依赖：langchain-deepseek sentence-transformers faiss-cpu python-dotenv
-#  环境变量：DEEPSEEK_API_KEY
+#  依赖：langchain-openai sentence-transformers faiss-cpu python-dotenv
+#  环境变量：LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 #
 # =============================================================================
 
@@ -33,12 +33,12 @@ import sys
 
 import faiss
 from dotenv import load_dotenv
-from langchain_deepseek import ChatDeepSeek
+from langchain_openai import ChatOpenAI
 from sentence_transformers import SentenceTransformer
 
 sys.stdout.reconfigure(encoding="utf-8")
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), ".env"))
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../../.env"))
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env"))
 
 # ── 路由类型 ──────────────────────────────────────────────────────────────────
 
@@ -83,7 +83,7 @@ def _parse_route(text: str) -> str:
     return ROUTE_SINGLE
 
 
-def classify_question(llm: ChatDeepSeek, question: str) -> str:
+def classify_question(llm: ChatOpenAI, question: str) -> str:
     """
     LLM 零样本路由：判断应走哪条子管道。
     - direct：寒暄、与员工手册无关的常识问答
@@ -103,7 +103,7 @@ def classify_question(llm: ChatDeepSeek, question: str) -> str:
 
 # ── 三条子管道 ────────────────────────────────────────────────────────────────
 
-def generate_answer(llm: ChatDeepSeek, question: str, context: str = "") -> str:
+def generate_answer(llm: ChatOpenAI, question: str, context: str = "") -> str:
     if context:
         prompt = (
             f"根据以下参考资料回答问题，不要编造资料中没有的内容。\n"
@@ -114,12 +114,12 @@ def generate_answer(llm: ChatDeepSeek, question: str, context: str = "") -> str:
     return llm.invoke(prompt).content.strip()
 
 
-def pipeline_direct(question: str, llm: ChatDeepSeek) -> str:
+def pipeline_direct(question: str, llm: ChatOpenAI) -> str:
     print("  管道：direct → LLM 直接生成（跳过检索）")
     return generate_answer(llm, question)
 
 
-def pipeline_single(question: str, llm: ChatDeepSeek) -> str:
+def pipeline_single(question: str, llm: ChatOpenAI) -> str:
     print("  管道：single → FAISS 单跳检索")
     results = vector_search(question, top_k=2)
     for score, doc in results:
@@ -133,7 +133,7 @@ def pipeline_single(question: str, llm: ChatDeepSeek) -> str:
     return generate_answer(llm, question, context)
 
 
-def _decompose_question(llm: ChatDeepSeek, question: str) -> list[str]:
+def _decompose_question(llm: ChatOpenAI, question: str) -> list[str]:
     """将复杂问题拆成 2~3 个可独立检索的子问题。"""
     r = llm.invoke(
         f"将以下复杂问题拆成 2~3 个可独立检索的子问题，每行一个，不要编号。\n"
@@ -143,7 +143,7 @@ def _decompose_question(llm: ChatDeepSeek, question: str) -> list[str]:
     return [q for q in sub_qs if q][:3] or [question]
 
 
-def pipeline_multi(question: str, llm: ChatDeepSeek) -> str:
+def pipeline_multi(question: str, llm: ChatOpenAI) -> str:
     print("  管道：multi → 拆分子问题 + 多次 FAISS 检索")
     sub_questions = _decompose_question(llm, question)
     print(f"    子问题: {sub_questions}")
@@ -167,7 +167,7 @@ def pipeline_multi(question: str, llm: ChatDeepSeek) -> str:
 
 # ── Adaptive RAG 路由入口 ─────────────────────────────────────────────────────
 
-def adaptive_rag(question: str, llm: ChatDeepSeek) -> str:
+def adaptive_rag(question: str, llm: ChatOpenAI) -> str:
     print(f"问题：{question}")
 
     route = classify_question(llm, question)
@@ -182,10 +182,11 @@ def adaptive_rag(question: str, llm: ChatDeepSeek) -> str:
 
 # ── 演示 ──────────────────────────────────────────────────────────────────────
 
-llm = ChatDeepSeek(
-    model="deepseek-chat",
+llm = ChatOpenAI(
+    model=os.getenv("LLM_MODEL"),
     temperature=0,
-    api_key=os.getenv("DEEPSEEK_API_KEY"),
+    api_key=os.getenv("LLM_API_KEY"),
+    base_url=os.getenv("LLM_BASE_URL"),
 )
 
 print("【Adaptive RAG】示例 1：寒暄（direct 路径）")

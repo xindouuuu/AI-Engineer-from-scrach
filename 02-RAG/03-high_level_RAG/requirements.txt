@@ -3,6 +3,6 @@
 python-dotenv
 langchain-text-splitters
 langchain-experimental
-langchain-deepseek
+langchain-openai
 sentence-transformers
 faiss-cpu

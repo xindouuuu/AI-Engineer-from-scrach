@@ -24,9 +24,9 @@
 #  Agentic:   question → LLM ⇄ 工具（0~N 次）→ 答案
 #
 #  依赖：
-#    pip install langchain-deepseek sentence-transformers faiss-cpu python-dotenv
+#    pip install langchain-openai sentence-transformers faiss-cpu python-dotenv
 #  环境变量：
-#    DEEPSEEK_API_KEY
+#    LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 #
 # =============================================================================
 
@@ -37,12 +37,12 @@ import faiss
 from dotenv import load_dotenv
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
 from langchain_core.tools import tool
-from langchain_deepseek import ChatDeepSeek
+from langchain_openai import ChatOpenAI
 from sentence_transformers import SentenceTransformer
 
 sys.stdout.reconfigure(encoding="utf-8")
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), ".env"))
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../../.env"))
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env"))
 
 # ── 语料库 + 向量索引（真实检索，非 mock）──────────────────────────────────────
 
@@ -130,7 +130,7 @@ def _format_response(response) -> str:
 
 def agentic_rag(
     question: str,
-    llm: ChatDeepSeek,
+    llm: ChatOpenAI,
     max_steps: int = 5,
 ) -> str:
     """
@@ -185,10 +185,11 @@ def agentic_rag(
 
 # ── 演示 ──────────────────────────────────────────────────────────────────────
 
-llm = ChatDeepSeek(
-    model="deepseek-chat",
+llm = ChatOpenAI(
+    model=os.getenv("LLM_MODEL"),
     temperature=0,
-    api_key=os.getenv("DEEPSEEK_API_KEY"),
+    api_key=os.getenv("LLM_API_KEY"),
+    base_url=os.getenv("LLM_BASE_URL"),
 )
 
 # print("【Agentic RAG】示例 1：单主题政策问答")

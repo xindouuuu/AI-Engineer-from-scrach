@@ -17,7 +17,7 @@
 #              │
 #              ▼
 #       LLMGraphTransformer.convert_to_graph_documents()
-#              │  DeepSeek 逐 chunk 抽取 nodes + relationships
+#              │  LLM 逐 chunk 抽取 nodes + relationships
 #              ▼
 #       GraphDocument[]
 #         ├─ nodes:      [Node(id="带薪年假"), ...]
@@ -95,9 +95,9 @@
 #    - 生产最佳实践                      → 向量召回 Top-K + 图谱子图 融合上下文
 #
 #  依赖：
-#    pip install langchain-experimental langchain-deepseek langchain-text-splitters python-dotenv
+#    pip install langchain-experimental langchain-openai langchain-text-splitters python-dotenv
 #  环境变量：
-#    DEEPSEEK_API_KEY（https://platform.deepseek.com/）
+#    LLM_API_KEY / LLM_BASE_URL / LLM_MODEL（沿用项目根目录 .env 里的配置）
 #
 # =============================================================================
 
@@ -107,13 +107,13 @@ from collections import defaultdict
 
 from dotenv import load_dotenv
 from langchain_core.documents import Document
-from langchain_deepseek import ChatDeepSeek
+from langchain_openai import ChatOpenAI
 from langchain_experimental.graph_transformers import LLMGraphTransformer
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 sys.stdout.reconfigure(encoding="utf-8")
 load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), ".env"))
-load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../../.env"))
+load_dotenv(dotenv_path=os.path.join(os.path.dirname(__file__), "../../.env"))
 
 
 # ── 简易知识图谱（邻接表）────────────────────────────────────────────────────
@@ -193,7 +193,7 @@ class SimpleKG:
         return results
 
 
-def extract_seed_entity(question: str, kg: SimpleKG, llm: ChatDeepSeek) -> str | None:
+def extract_seed_entity(question: str, kg: SimpleKG, llm: ChatOpenAI) -> str | None:
     """
     从用户问题中提取种子实体，并与图谱已有实体对齐。
     优先 LLM 在实体列表中选最相关项；失败则回退到模糊匹配。
@@ -238,7 +238,7 @@ def build_kg_from_chunks(
 def graph_rag_search(
     question: str,
     kg: SimpleKG,
-    llm: ChatDeepSeek,
+    llm: ChatOpenAI,
     hops: int = 2,
 ) -> dict:
     """
@@ -285,10 +285,11 @@ for i, chunk in enumerate(chunks):
 
 # ── Step 2: LLMGraphTransformer 抽取三元组 ────────────────────────────────────
 
-llm = ChatDeepSeek(
-    model="deepseek-chat",
+llm = ChatOpenAI(
+    model=os.getenv("LLM_MODEL"),
     temperature=0,
-    api_key=os.getenv("DEEPSEEK_API_KEY"),
+    api_key=os.getenv("LLM_API_KEY"),
+    base_url=os.getenv("LLM_BASE_URL"),
 )
 
 # allowed_nodes / allowed_relationships 可约束 schema；留空则由 LLM 自由抽取
@@ -298,7 +299,7 @@ llm_transformer = LLMGraphTransformer(
     strict_mode=False,
 )
 
-print("\n【Step 2】LLMGraphTransformer 抽取实体与关系（调用 DeepSeek API）...")
+print("\n【Step 2】LLMGraphTransformer 抽取实体与关系（调用 LLM API）...")
 kg, graph_documents = build_kg_from_chunks(chunks, llm_transformer)
 
 for i, graph_doc in enumerate(graph_documents):
