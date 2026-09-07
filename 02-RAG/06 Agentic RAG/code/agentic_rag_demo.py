@@ -23,6 +23,10 @@ import json
 import time
 import argparse
 
+from dotenv import load_dotenv
+
+load_dotenv(os.path.join(os.path.dirname(__file__), "../../../.env"))
+
 # ---------- 终端配色(讲台上看得清) ----------
 C = {"th": "\033[94m", "ac": "\033[93m", "ob": "\033[96m", "ok": "\033[92m",
      "no": "\033[91m", "dim": "\033[2m", "b": "\033[1m", "e": "\033[0m"}
@@ -77,7 +81,7 @@ SYSTEM_PROMPT = (
 def real_llm_decider():
     """返回一个 decide(messages)->dict 的函数,真正调用 OpenAI 的 tool calling。"""
     from openai import OpenAI
-    client = OpenAI()
+    client = OpenAI(api_key=os.getenv("LLM_API_KEY"), base_url=os.getenv("LLM_BASE_URL"))
     try:
         from langsmith.wrappers import wrap_openai
         client = wrap_openai(client)                    # LangSmith 自动追踪
@@ -90,7 +94,7 @@ def real_llm_decider():
         {"type": "function", "function": {"name": "search_web", "description": "网页搜索",
         "parameters": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]}}}]
     def decide(messages):
-        r = client.chat.completions.create(model="gpt-4o", messages=messages,
+        r = client.chat.completions.create(model=os.getenv("LLM_MODEL"), messages=messages,
                                            tools=schema, temperature=0).choices[0].message
         if r.tool_calls:
             return {"type": "tools", "calls": [(c.function.name, json.loads(c.function.arguments), c.id)
