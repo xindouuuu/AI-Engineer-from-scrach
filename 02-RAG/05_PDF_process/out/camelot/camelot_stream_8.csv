@@ -1,0 +1,24 @@
+0
+"length n is smaller
+than the representation dimensionality d, which is most often the case with"
+"sentence representations used by state-of-the-art models in machine translations, such as word-piece"
+[38] and byte-pair [31] representations. To improve computational performance for tasks involving
+"very long sequences, self-attention could be restricted to considering only a neighborhood of size r in"
+the input sequence centered around the respective output position. This would increase the maximum
+path length to O(n/r). We plan to investigate this approach further in future work.
+A single convolutional layer with kernel width k < n does not connect all pairs of input and output
+"positions. Doing so requires a stack of O(n/k) convolutional layers in the case of contiguous kernels,"
+"increasing the length of the longest paths
+or O(logk(n)) in the case of dilated convolutions [18],"
+between any two positions in the network. Convolutional layers are generally more expensive than
+"recurrent
+layers, by a factor of k. Separable convolutions [6], however, decrease the complexity"
+"considerably,
+to O(k · n · d + n · d2). Even with k = n, however,
+the complexity of a separable"
+"convolution is equal to the combination of a self-attention layer and a point-wise feed-forward layer,"
+the approach we take in our model.
+"As side benefit, self-attention could yield more interpretable models. We inspect attention distributions"
+from our models and present and discuss examples in the appendix. Not only do individual attention
+"heads clearly learn to perform different tasks, many appear to exhibit behavior related to the syntactic"
+and semantic structure of the sentences.
