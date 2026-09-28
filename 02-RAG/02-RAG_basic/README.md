@@ -32,3 +32,41 @@ pip install -r requirements.txt
 | Embedding | `BAAI/bge-small-zh-v1.5` | 本地（首次自动下载） |
 | 向量索引 | FAISS `IndexFlatIP` | 本地 |
 | 关键词检索 | BM25 + jieba 分词 | 本地 |
+
+
+## 学习note
+
+#### basic flow
+- 基础：wash data -> chunck -> embeding -> similarity search -> llm
+
+#### similarity/vector search
+- faiss: vector search lib.他是一个计算两个向量在数学/物理空间中的距离的算法库。如果你的embedding是根据语义embedding的，那么faiss的vector search就是找的语义最相似的top K.
+
+#### keywords search
+- bm25: keywords search algorithm, 
+- jieba: Chinese words tokenization,用法：jieba分词，bm25来做keywords search
+
+#### hybrid search
+- hybrid search: 就是分别做bm25 keywords search和similarity search,然后归一化两边结果使得可以比较，再加上一个similarity和keywords的权重，算出最终的score，得到top-K。
+
+#### rrf search
+- rrf search: 不需要做归一化，不依赖分数绝对值，只使用各路排名位置
+
+#### reranking
+- step back: 对用户原始问题生成一个更抽象的"退一步"问题，两路检索后合并上下文，让 LLM 同时拥有具体细节与背景知识。
+- Reranking: 用bi-coder进行粗排，再用cross-encoder进行精排。
+- bi-encoder: 对 query和doc 独立编码，交互信息不足，速度快 (similarity searc)
+- cross-encoder: 把 query 与 doc 拼在一起打分，精度更高但慢 (similarity search).
+
+#### faiss, bi-encoder, cross-encoder
+- faiss是一个用来存储和计算向量的“计算引擎”（或算法库），真正的逻辑是：你先使用一个 Bi-Encoder 模型（比如一个基于 Transformer 的 Embedding 模型）把你的文本转化为高维数字向量，然后把这些向量扔给 FAISS，让 FAISS 帮你在内存中进行快速的空间距离计算和搜索。
+
+- Cross-Encoder 不生成向量。它的输出非常简单直接：只输出一个代表相似度的“分数值”（比如 0 到 1 之间的浮点数）。
+
+- 流程：（问题和doc）通过 Bi-Encoder 转化为向量，扔进 FAISS，在100万级向量中闪电搜索，与问题拼接，两两配对喂给 Cross-Encoder，输出分数，按分数从高到低重新排序
+
+#### MMR
+- MMR: 去冗余，在粗召回结果上提升多样性，如果和selected doc相似度高，惩罚性降低score。
+
+#### 典型 RAG 串联
+- Query → Bi-Encoder Top-K →（可选 MMR）→ Cross-Encoder Top-N → LLM

@@ -19,15 +19,16 @@ _log("loading .env ...")
 load_dotenv()
 _log(".env loaded")
 
-# DeepSeek V4 Pro (OpenAI-compatible API)
-_log("creating ChatOpenAI (deepseek-v4-pro) ...")
-_api_key = os.getenv("DEEPSEEK_API_KEY")
+# LLM (OpenAI-compatible API, configured via LLM_* env vars)
+_model_name = os.getenv("LLM_MODEL", "gemini-2.5-flash")
+_log(f"creating ChatOpenAI ({_model_name}) ...")
+_api_key = os.getenv("LLM_API_KEY")
 if not _api_key:
-    _log("WARNING: DEEPSEEK_API_KEY is empty — set it in .env")
+    _log("WARNING: LLM_API_KEY is empty — set it in .env")
 llm = ChatOpenAI(
-    model="deepseek-v4-pro",
-    api_key=_api_key or "missing-deepseek-api-key",
-    base_url=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
+    model=_model_name,
+    api_key=_api_key or "missing-llm-api-key",
+    base_url=os.getenv("LLM_BASE_URL"),
     temperature=0.7,
 )
 _log("ChatOpenAI ready")

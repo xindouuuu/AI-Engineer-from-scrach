@@ -120,6 +120,8 @@ curl -X POST http://127.0.0.1:8000/api/travel \
 
 ## 系统逻辑
 
+> 想看代码级调用链（启动期 import 连锁、SSE 流式的四层实现、状态如何在 agent 间流动），见 **[ARCHITECTURE.md](./ARCHITECTURE.md)**。
+
 ### 整体架构
 
 ```mermaid
